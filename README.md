@@ -33,7 +33,10 @@ flowchart LR
 There is no timer: it depends on how fast a chat fills up. In `settings.json` we set
 
 ```json
-{ "autoCompactWindow": 120000 }
+{
+  "autoCompactWindow": 120000,
+  "env": { "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "120000" }
+}
 ```
 
 Our own numbers, three days in December 2026 on one computer:
@@ -43,7 +46,7 @@ Our own numbers, three days in December 2026 on one computer:
 | under 150k tokens | 65 | 88k → 13k | 7 minutes |
 | 150k tokens and over | 35 | 369k → 43k | 73 minutes |
 
-The second row is a trap we fell into: an entry for one model, `"modelSettings": {"<model>": {"autoCompactWindow": "auto"}}`, seems to win over the general number. With it, our chats grew to about 370k first. Check your `settings.json` for such entries.
+The second row is a trap we fell into: an entry for one model, `"modelSettings": {"<model>": {"autoCompactWindow": "auto"}}`, wins over the general number, and ours grew to about 370k. The variable under `env` wins over both ([docs](https://code.claude.com/docs/en/model-config#set-the-auto-compact-window)), so with it the size stays put. `/autocompact` then no longer changes it.
 
 49 of 201 chats were compacted at all, 27 of them twice or more. A smaller window means a cheaper chat but more compactions; heavy work fills 120k quickly, so raise it if yours are compacted every few minutes.
 
@@ -62,9 +65,20 @@ This repo holds the rules and the measuring script. The work is done by these:
 
 `herdr-quota-bar` also has a `clear-reminder`, which only reminds. Use that or `claude-auto-clear`, not both.
 
+## Codex and Antigravity
+
+Both can compact at the same size:
+
+| Tool | Setting | Default we saw |
+|---|---|---|
+| Codex CLI | `model_auto_compact_token_limit = 120000`, above the first `[section]` in `~/.codex/config.toml` | the model's own |
+| Antigravity CLI | `export AGY_CLI_AUTO_COMPACT_OVERRIDE=120000` in your shell profile; `/context` shows it | 512k |
+
+These two compact **at** 120k. Claude Code keeps a 33k buffer, so it compacts at about 88k. The handoff rules go in `~/.codex/AGENTS.md` and `~/.gemini/GEMINI.md`.
+
 ## Set it up
 
-1. Add `"autoCompactWindow": 120000` to `~/.claude/settings.json`.
+1. Add the two settings above to `~/.claude/settings.json`.
 2. Install [claude-auto-clear](https://github.com/gino2013/claude-auto-clear). To clear after another number of compactions, change `LIMIT` in its `auto-clear.py`.
 3. Add the optional ones you like.
 

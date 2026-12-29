@@ -33,7 +33,10 @@ flowchart LR
 沒有固定時間，看對話多快填滿。我們在 `settings.json` 設定：
 
 ```json
-{ "autoCompactWindow": 120000 }
+{
+  "autoCompactWindow": 120000,
+  "env": { "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "120000" }
+}
 ```
 
 我們自己的數字，2026 年 12 月、一台電腦、三天：
@@ -43,7 +46,7 @@ flowchart LR
 | 不到 150k tokens | 65 | 88k → 13k | 7 分鐘 |
 | 150k tokens 以上 | 35 | 369k → 43k | 73 分鐘 |
 
-第二列是我們踩到的坑：如果某個模型另外寫了 `"modelSettings": {"<模型>": {"autoCompactWindow": "auto"}}`，看來會蓋過上面的數字，我們的對話就長到約 370k 才壓縮。請檢查自己的 `settings.json` 有沒有這種設定。
+第二列是我們踩到的坑：如果某個模型另外寫了 `"modelSettings": {"<模型>": {"autoCompactWindow": "auto"}}`，會蓋過總設定，我們的對話就長到約 370k 才壓縮。`env` 裡的變數優先權比兩者都高（[官方文件](https://code.claude.com/docs/en/model-config#set-the-auto-compact-window)），加上它就不會再跑掉。之後 `/autocompact` 也改不動它。
 
 201 個對話裡有 49 個壓縮過，其中 27 個壓縮 2 次以上。設得小，每次比較省，但壓縮比較頻繁；工作量大時 120k 很快就滿，如果幾分鐘就壓縮一次，可以調大。
 
@@ -62,9 +65,20 @@ flowchart LR
 
 `herdr-quota-bar` 裡也有一個 `clear-reminder`，只會提醒。它和 `claude-auto-clear` 選一個用，不要同時裝。
 
+## Codex 和 Antigravity
+
+兩個都能設成一樣的大小：
+
+| 工具 | 設定 | 我們看到的預設 |
+|---|---|---|
+| Codex CLI | `~/.codex/config.toml` 第一個 `[區段]` 之前加 `model_auto_compact_token_limit = 120000` | 依模型而定 |
+| Antigravity CLI | shell 設定檔加 `export AGY_CLI_AUTO_COMPACT_OVERRIDE=120000`，用 `/context` 可以看到 | 512k |
+
+這兩個是到 120k **當下**壓縮；Claude Code 會先留 33k 緩衝，所以約 88k 就壓縮。交接規則寫在 `~/.codex/AGENTS.md` 和 `~/.gemini/GEMINI.md`。
+
 ## 安裝
 
-1. 在 `~/.claude/settings.json` 加上 `"autoCompactWindow": 120000`。
+1. 把上面兩個設定加到 `~/.claude/settings.json`。
 2. 安裝 [claude-auto-clear](https://github.com/gino2013/claude-auto-clear)。想改成壓縮幾次才清，改 `auto-clear.py` 的 `LIMIT`。
 3. 其他的看需要再裝。
 
